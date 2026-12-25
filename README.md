@@ -36,7 +36,7 @@ See [worker/README.md](worker/README.md) for Worker and D1 setup, required secre
 
 ## Website setup
 
-The website is plain HTML, CSS, and JavaScript. It can be hosted from the `website/` directory using GitHub Pages. Configure its API base URL in `website/config.js` after deploying the Worker.
+The website is plain HTML, CSS, and JavaScript. A GitHub Actions workflow publishes the `website/` directory to GitHub Pages whenever website files change. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source. Configure its API base URL in `website/config.js` after deploying the Worker.
 
 ## Security notes
 
