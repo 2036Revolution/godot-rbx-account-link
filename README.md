@@ -1,16 +1,24 @@
 # Godot RBX Account Link
 
-A lightweight account-linking service for Godot games. It is designed to connect one trusted Godot player identity to verified Roblox and Discord identities.
+A lightweight account-linking service for a Godot multiplayer platform.
+
+## Player access
+
+- Players can join and play immediately as guests.
+- Account linking is optional.
+- A player becomes a verified account by linking at least one supported identity: Roblox or Discord.
+- Players who do not link either identity remain guests.
+- Do not block guest access just because a player has not linked an account.
 
 ## Verification methods
 
 - **Roblox:** a short-lived random phrase is placed in the claimed Roblox profile description. The backend checks the public Roblox profile for the exact phrase.
 - **Discord:** OAuth2 authorization using the official Discord identity endpoint.
-- **Godot:** the trusted game backend creates a one-time linking session for its authenticated player. The browser never gets to choose or impersonate a Godot user ID.
+- **Godot:** the trusted game backend creates a one-time linking session for the authenticated player. The browser never gets to choose or impersonate a Godot user ID.
 
 ## Project layout
 
-- `website/` — static account-linking page (can be hosted on GitHub Pages).
+- `website/` — static account-linking page, hosted with GitHub Pages.
 - `worker/` — Cloudflare Worker API.
 - `database/schema.sql` — Cloudflare D1 schema.
 
@@ -18,17 +26,20 @@ A lightweight account-linking service for Godot games. It is designed to connect
 
 This repository is an initial implementation scaffold. It is **not deployed** and must not be treated as a production identity provider until the Cloudflare Worker, D1 database, Discord OAuth application, allowed website origin, and Godot server integration are configured and tested.
 
+The website uses a deliberately minimal black-and-white design. It follows the visitor's device light/dark setting and avoids decorative UI.
+
 Never put Discord client secrets, the Godot backend secret, Cloudflare API tokens, or database credentials in this repository or in Godot client code.
 
 ## Architecture
 
-1. The authenticated Godot game server calls the Worker to create a short-lived link session for its own player.
-2. The player opens the returned website URL.
-3. The player links Roblox with the profile-description challenge, Discord with OAuth2, or both.
-4. The Worker records provider IDs against the Godot user ID attached to the server-created session.
-5. The Godot server retrieves link status from the Worker using its server-only credential.
+1. A player joins the game without needing an account link.
+2. If they choose to verify, the authenticated Godot game server creates a short-lived link session for that player.
+3. The player opens the returned website URL.
+4. The player links Roblox with the profile-description challenge, Discord with OAuth2, or both.
+5. The Worker records provider IDs against the Godot user ID attached to the server-created session.
+6. The Godot server checks the verified identity when needed. Guests remain able to play.
 
-The Godot client must never call the privileged session-creation endpoint directly.
+The Godot client must never call the privileged session-creation endpoint directly. Guest-versus-verified status must be decided by the trusted game backend, not by a value supplied by the client.
 
 ## Cloudflare setup
 
@@ -37,6 +48,8 @@ See [worker/README.md](worker/README.md) for Worker and D1 setup, required secre
 ## Website setup
 
 The website is plain HTML, CSS, and JavaScript. A GitHub Actions workflow publishes the `website/` directory to GitHub Pages whenever website files change. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source. Configure its API base URL in `website/config.js` after deploying the Worker.
+
+Proposed website address: https://2036revolution.github.io/godot-rbx-account-link/
 
 ## Security notes
 
