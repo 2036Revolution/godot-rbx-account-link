@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>Account Linking</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./config.js"></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./"><span class="brand-mark">G</span><span>Account Link</span></a>
+      <span class="secure-label"><span class="dot"></span> Secure linking</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">GODOT PLATFORM IDENTITY</p>
+      <h1>Connect your accounts.</h1>
+      <p class="lead">Link your Roblox and Discord identities to the same Godot player account.</p>
+    </section>
+
+    <section id="notice" class="notice" role="status" aria-live="polite" hidden></section>
+
+    <section class="account-grid">
+      <article class="account-card">
+        <div class="card-heading"><span class="provider-icon roblox-icon">R</span><div><h2>Roblox</h2><p>Verify through your profile description</p></div></div>
+        <div class="status-line"><span class="status-dot"></span><span id="roblox-status">Not linked</span></div>
+        <label for="roblox-id">Roblox user ID</label>
+        <input id="roblox-id" inputmode="numeric" autocomplete="off" placeholder="Example: 123456789">
+        <button id="make-challenge" class="button primary">Generate verification phrase</button>
+        <div id="challenge-panel" class="challenge-panel" hidden>
+          <p class="small-label">TEMPORARY VERIFICATION PHRASE</p>
+          <code id="phrase"></code>
+          <button id="copy-phrase" class="button secondary">Copy phrase</button>
+          <ol>
+            <li>Open your Roblox profile.</li>
+            <li>Paste the phrase into your About description and save.</li>
+            <li>Return here and select Verify account.</li>
+          </ol>
+          <button id="verify-roblox" class="button primary">Verify account</button>
+        </div>
+      </article>
+
+      <article class="account-card">
+        <div class="card-heading"><span class="provider-icon discord-icon">D</span><div><h2>Discord</h2><p>Sign in securely with Discord</p></div></div>
+        <div class="status-line"><span class="status-dot"></span><span id="discord-status">Not linked</span></div>
+        <p class="description">You'll be redirected to Discord to authorize access to your basic account identity. We only request the <strong>identify</strong> permission.</p>
+        <button id="discord-link" class="button primary">Link Discord account</button>
+      </article>
+    </section>
+
+    <section class="info-panel">
+      <h2>How verification works</h2>
+      <p>Roblox verification uses a one-time random phrase. Discord verification uses its official OAuth2 sign-in. Both identities are attached to the Godot account that opened this temporary linking session.</p>
+      <p class="muted">Never share your password, session cookie, or verification link. You do not need to give this website your Roblox or Discord password.</p>
+    </section>
+
+    <footer><span>Godot RBX Account Link</span><span>Independent community project</span></footer>
+  </main>
+</body>
+</html>
