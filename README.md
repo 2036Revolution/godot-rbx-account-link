@@ -1,0 +1,53 @@
+# Godot RBX Account Link
+
+A lightweight account-linking service for Godot games. It is designed to connect one trusted Godot player identity to verified Roblox and Discord identities.
+
+## Verification methods
+
+- **Roblox:** a short-lived random phrase is placed in the claimed Roblox profile description. The backend checks the public Roblox profile for the exact phrase.
+- **Discord:** OAuth2 authorization using the official Discord identity endpoint.
+- **Godot:** the trusted game backend creates a one-time linking session for its authenticated player. The browser never gets to choose or impersonate a Godot user ID.
+
+## Project layout
+
+- `website/` — static account-linking page (can be hosted on GitHub Pages).
+- `worker/` — Cloudflare Worker API.
+- `database/schema.sql` — Cloudflare D1 schema.
+
+## Important status
+
+This repository is an initial implementation scaffold. It is **not deployed** and must not be treated as a production identity provider until the Cloudflare Worker, D1 database, Discord OAuth application, allowed website origin, and Godot server integration are configured and tested.
+
+Never put Discord client secrets, the Godot backend secret, Cloudflare API tokens, or database credentials in this repository or in Godot client code.
+
+## Architecture
+
+1. The authenticated Godot game server calls the Worker to create a short-lived link session for its own player.
+2. The player opens the returned website URL.
+3. The player links Roblox with the profile-description challenge, Discord with OAuth2, or both.
+4. The Worker records provider IDs against the Godot user ID attached to the server-created session.
+5. The Godot server retrieves link status from the Worker using its server-only credential.
+
+The Godot client must never call the privileged session-creation endpoint directly.
+
+## Cloudflare setup
+
+See [worker/README.md](worker/README.md) for Worker and D1 setup, required secrets, and endpoint details.
+
+## Website setup
+
+The website is plain HTML, CSS, and JavaScript. It can be hosted from the `website/` directory using GitHub Pages. Configure its API base URL in `website/config.js` after deploying the Worker.
+
+## Security notes
+
+- Link sessions expire after 15 minutes and are stored as SHA-256 hashes.
+- Roblox challenges expire after 10 minutes and are single-use after successful verification.
+- Discord OAuth uses a one-time state value to protect the callback from CSRF.
+- Provider IDs, not usernames, are the stable account identifiers.
+- The Worker uses server-side credentials for privileged operations.
+- Add rate limiting and abuse monitoring before public launch.
+- Unlinking, account recovery, and changing a Godot account's primary identity need explicit product rules before release.
+
+## License
+
+No license has been selected yet. Until one is added, normal copyright restrictions apply.
