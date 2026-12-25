@@ -28,6 +28,7 @@ CREATE INDEX IF NOT EXISTS idx_roblox_challenges_session
 CREATE TABLE IF NOT EXISTS discord_oauth_states (
   state_hash TEXT PRIMARY KEY,
   session_hash TEXT NOT NULL,
+  session_token TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
   FOREIGN KEY (session_hash) REFERENCES link_sessions(session_hash)
