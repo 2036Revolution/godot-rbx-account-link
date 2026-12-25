@@ -40,7 +40,7 @@ The website is plain HTML, CSS, and JavaScript. It can be hosted from the `websi
 
 ## Security notes
 
-- Link sessions expire after 15 minutes and are stored as SHA-256 hashes.
+- Link sessions expire after 15 minutes and are stored as SHA-256 hashes; the browser keeps the temporary link token in session storage so it survives the Discord redirect without storing it in D1.
 - Roblox challenges expire after 10 minutes and are single-use after successful verification.
 - Discord OAuth uses a one-time state value to protect the callback from CSRF.
 - Provider IDs, not usernames, are the stable account identifiers.
