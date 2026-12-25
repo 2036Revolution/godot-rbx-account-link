@@ -190,7 +190,7 @@ async function discordCallback(url, env) {
 
   const stateHash = await sha256(state);
   const stateRow = await env.DB.prepare(
-    "SELECT session_hash, expires_at FROM discord_oauth_states WHERE state_hash = ?"
+    "SELECT session_hash, session_token, expires_at FROM discord_oauth_states WHERE state_hash = ?"
   ).bind(stateHash).first();
 
   await env.DB.prepare("DELETE FROM discord_oauth_states WHERE state_hash = ?").bind(stateHash).run();
