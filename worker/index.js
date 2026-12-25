@@ -179,6 +179,7 @@ async function startDiscord(request, env, url) {
 }
 
 async function discordCallback(url, env) {
+  const base = (env.WEBSITE_URL || "").replace(/\/$/, "");
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   if (!code || !state || !base || !env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET || !env.DISCORD_REDIRECT_URI) {
