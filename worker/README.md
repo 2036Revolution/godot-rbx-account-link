@@ -8,6 +8,9 @@ Set these in the Cloudflare Worker settings, never in GitHub:
 
 - `GODOT_BACKEND_SECRET` — long random secret shared only by the trusted Godot game server and Worker.
 - `DISCORD_CLIENT_ID` — Discord OAuth application client ID.
+- `ROBLOX_CLIENT_ID` — Roblox OAuth application client ID.
+- `ROBLOX_CLIENT_SECRET` — Roblox OAuth application secret (secret, not public).
+- `ROBLOX_REDIRECT_URI` — exact callback URL, e.g. `https://YOUR-WORKER.workers.dev/api/roblox/callback`.
 - `DISCORD_CLIENT_SECRET` — Discord OAuth application secret (secret, not public).
 - `DISCORD_REDIRECT_URI` — exact callback URL, e.g. `https://YOUR-WORKER.workers.dev/api/discord/callback`.
 - `WEBSITE_ORIGIN` — exact origin of the hosted website, e.g. `https://2036revolution.github.io`.
@@ -18,6 +21,8 @@ Bind the D1 database as `DB`.
 ## Routes
 
 - `POST /api/link-sessions` — trusted game server only; requires `Authorization: Bearer GODOT_BACKEND_SECRET`; body: `{"godotUserId":"..." }`. Returns a one-time website URL and expires after 15 minutes.
+- `GET /api/roblox/start?session=...` — starts Roblox OAuth2 sign-in using `openid profile` and PKCE.
+- `GET /api/roblox/callback` — exchanges the Roblox authorization code, retrieves the user ID and username, and records the identity.
 - `POST /api/roblox/challenge` — body: `{"session":"...","robloxUserId":"..." }`. Returns a phrase to put in the claimed profile description.
 - `POST /api/roblox/verify` — body: `{"session":"...","challengeId":"..." }`. Checks the public Roblox profile description and records the verified Roblox ID.
 - `GET /api/discord/start?session=...` — begins Discord OAuth2.
