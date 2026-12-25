@@ -168,8 +168,8 @@ async function startDiscord(request, env, url) {
   const stateHash = await sha256(state);
   const created = now();
   await env.DB.prepare(
-    "INSERT INTO discord_oauth_states (state_hash, session_hash, session_token, created_at, expires_at) VALUES (?, ?, ?, ?, ?)"
-  ).bind(stateHash, session.session_hash, token, created, created + 600).run();
+    "INSERT INTO discord_oauth_states (state_hash, session_hash, created_at, expires_at) VALUES (?, ?, ?, ?)"
+  ).bind(stateHash, session.session_hash, created, created + 600).run();
 
   const authorize = new URL("https://discord.com/oauth2/authorize");
   authorize.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
@@ -190,7 +190,7 @@ async function discordCallback(url, env) {
 
   const stateHash = await sha256(state);
   const stateRow = await env.DB.prepare(
-    "SELECT session_hash, session_token, expires_at FROM discord_oauth_states WHERE state_hash = ?"
+    "SELECT session_hash, expires_at FROM discord_oauth_states WHERE state_hash = ?"
   ).bind(stateHash).first();
 
   await env.DB.prepare("DELETE FROM discord_oauth_states WHERE state_hash = ?").bind(stateHash).run();
@@ -231,7 +231,7 @@ async function discordCallback(url, env) {
     "INSERT INTO linked_accounts (godot_user_id, provider, provider_user_id, username, display_name, verified_at) VALUES (?, 'discord', ?, ?, ?, ?) ON CONFLICT(godot_user_id, provider) DO UPDATE SET provider_user_id = excluded.provider_user_id, username = excluded.username, display_name = excluded.display_name, verified_at = excluded.verified_at"
   ).bind(session.godot_user_id, user.id, user.username, user.global_name || user.username, now()).run();
 
-  return Response.redirect(`${base}/?session=${encodeURIComponent(stateRow.session_token)}&discord=linked`, 302);
+  return Response.redirect(`${base}/?discord=linked`, 302);
 }
 
 async function linkStatus(url, env) {
