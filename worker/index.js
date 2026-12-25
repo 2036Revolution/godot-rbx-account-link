@@ -79,7 +79,7 @@ async function createLinkSession(request, env) {
   const godotUserId = typeof body?.godotUserId === "string" ? body.godotUserId.trim() : "";
   if (!godotUserId || godotUserId.length > 128) return json({ error: "Invalid godotUserId" }, 400);
 
-  const base = (env.WEBSITE_URL || "").replace(/\\/$/, "");
+  const base = (env.WEBSITE_URL || "").replace(/\/$/, "");
   if (!base) return json({ error: "WEBSITE_URL is not configured" }, 500);
 
   const token = randomHex(32);
@@ -91,8 +91,6 @@ async function createLinkSession(request, env) {
     "INSERT INTO link_sessions (session_hash, godot_user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"
   ).bind(sessionHash, godotUserId, created, expires).run();
 
-  const base = (env.WEBSITE_URL || "").replace(/\/$/, "");
-  if (!base) return json({ error: "WEBSITE_URL is not configured" }, 500);
   return json({ url: `${base}/?session=${encodeURIComponent(token)}`, expiresAt: expires });
 }
 
@@ -183,7 +181,6 @@ async function startDiscord(request, env, url) {
 async function discordCallback(url, env) {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const base = (env.WEBSITE_URL || "").replace(/\/$/, "");
   if (!code || !state || !base || !env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET || !env.DISCORD_REDIRECT_URI) {
     return Response.redirect(`${base}/?error=discord_config_or_callback`, 302);
   }
