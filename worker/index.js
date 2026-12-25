@@ -158,7 +158,7 @@ async function verifyRoblox(body, env) {
 function base64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 async function startRobloxOAuth(request, env, url) {
@@ -183,7 +183,7 @@ async function startRobloxOAuth(request, env, url) {
 }
 
 async function robloxCallback(url, env) {
-  const base = (env.WEBSITE_URL || "").replace(/\\/$/, "");
+  const base = (env.WEBSITE_URL || "").replace(/\/$/, "");
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   if (!base || !code || !state || !env.ROBLOX_CLIENT_ID || !env.ROBLOX_CLIENT_SECRET || !env.ROBLOX_REDIRECT_URI)
