@@ -2,7 +2,14 @@
   const config = window.ACCOUNT_LINK_CONFIG || {};
   const api = String(config.apiBaseUrl || "").replace(/\/$/, "");
   const params = new URLSearchParams(location.search);
-  const session = params.get("session");
+  const sessionFromUrl = params.get("session");
+  if (sessionFromUrl) sessionStorage.setItem("godotLinkSession", sessionFromUrl);
+  const session = sessionFromUrl || sessionStorage.getItem("godotLinkSession");
+  if (sessionFromUrl) {
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete("session");
+    history.replaceState({}, "", cleanUrl);
+  }
   const $ = (id) => document.getElementById(id);
   let challengeId = null;
 
