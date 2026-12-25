@@ -17,39 +17,41 @@
     </header>
 
     <h1>Link an account</h1>
-    <p class="intro">Connect a Roblox or Discord account to verify your platform identity. You can link either one or both.</p>
+    <p class="intro">Choose one of three ways to verify your identity. You can use Discord, Roblox sign-in, or a Roblox profile phrase.</p>
     <p class="guest-note">Don't want to link an account? Close this page and continue playing as a guest.</p>
 
     <p id="notice" role="status" aria-live="polite" hidden></p>
 
-    <section aria-labelledby="roblox-heading">
-      <h2 id="roblox-heading">Roblox</h2>
+    <section aria-labelledby="discord-heading">
+      <h2 id="discord-heading">1. Sign in with Discord</h2>
+      <p class="status"><span id="discord-status">Not linked</span></p>
+      <p>Authorize with Discord to confirm your Discord identity.</p>
+      <button id="discord-link" type="button">Sign in with Discord</button>
+    </section>
+
+    <section aria-labelledby="roblox-signin-heading">
+      <h2 id="roblox-signin-heading">2. Sign in with Roblox</h2>
       <p class="status"><span id="roblox-status">Not linked</span></p>
+      <p>Authorize with Roblox to share your Roblox user ID and username with this platform.</p>
+      <button id="roblox-link" type="button">Sign in with Roblox</button>
+    </section>
+
+    <section aria-labelledby="roblox-profile-heading">
+      <h2 id="roblox-profile-heading">3. Verify through your Roblox profile</h2>
+      <p>This alternative works when your Roblox profile description is publicly readable. You will add a temporary phrase to your About section.</p>
       <label for="roblox-id">Roblox user ID</label>
       <input id="roblox-id" inputmode="numeric" autocomplete="off" placeholder="123456789">
-      <button id="make-challenge">Generate verification phrase</button>
-
+      <button id="make-challenge" type="button">Generate verification phrase</button>
       <div id="challenge-panel" hidden>
-        <p>Put this phrase in the About section of your Roblox profile:</p>
+        <p>Copy this phrase into your Roblox profile's About description:</p>
         <p><code id="phrase"></code></p>
         <button id="copy-phrase" type="button">Copy phrase</button>
-        <ol>
-          <li>Open your Roblox profile.</li>
-          <li>Add the phrase to your About description and save.</li>
-          <li>Return here and verify your account.</li>
-        </ol>
-        <button id="verify-roblox" type="button">Verify Roblox account</button>
+        <p>After saving your description, return here and verify it.</p>
+        <button id="verify-roblox" type="button">Verify profile description</button>
       </div>
     </section>
 
-    <section aria-labelledby="discord-heading">
-      <h2 id="discord-heading">Discord</h2>
-      <p class="status"><span id="discord-status">Not linked</span></p>
-      <p>Continue to Discord to confirm your account. We only request access to your basic account identity.</p>
-      <button id="discord-link" type="button">Link Discord account</button>
-    </section>
-
-    <p class="footnote">Never enter your Roblox or Discord password on this page. Sign-in happens on the provider's own website.</p>
+    <p class="footnote">Never enter your Roblox or Discord password here. Sign-in happens on the provider's own website.</p>
     <footer>Account linking is optional. Guests can play without linking.</footer>
   </main>
 </body>
