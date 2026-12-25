@@ -12,9 +12,11 @@ A lightweight account-linking service for a Godot multiplayer platform.
 
 ## Verification methods
 
-- **Roblox:** a short-lived random phrase is placed in the claimed Roblox profile description. The backend checks the public Roblox profile for the exact phrase.
-- **Discord:** OAuth2 authorization using the official Discord identity endpoint.
-- **Godot:** the trusted game backend creates a one-time linking session for the authenticated player. The browser never gets to choose or impersonate a Godot user ID.
+- **Sign in with Discord:** Discord OAuth2 confirms the Discord identity.
+- **Sign in with Roblox:** Roblox OAuth2 with `openid profile` confirms the Roblox user ID and returns the username.
+- **Roblox profile phrase:** an alternative for users whose Roblox profile description is publicly readable. The player copies a temporary phrase into the profile About section; the backend checks for the exact phrase.
+
+The two Roblox methods are alternatives. Players can use any one method, or link more than one identity.
 
 ## Project layout
 
@@ -24,18 +26,18 @@ A lightweight account-linking service for a Godot multiplayer platform.
 
 ## Important status
 
-This repository is an initial implementation scaffold. It is **not deployed** and must not be treated as a production identity provider until the Cloudflare Worker, D1 database, Discord OAuth application, allowed website origin, and Godot server integration are configured and tested.
+This repository is an initial implementation scaffold. It is **not deployed** and must not be treated as a production identity provider until the Cloudflare Worker, D1 database, Discord and Roblox OAuth applications, allowed website origin, and Godot server integration are configured and tested.
 
 The website uses a deliberately minimal black-and-white design. It follows the visitor's device light/dark setting and avoids decorative UI.
 
-Never put Discord client secrets, the Godot backend secret, Cloudflare API tokens, or database credentials in this repository or in Godot client code.
+Never put Discord and Roblox client secrets, the Godot backend secret, Cloudflare API tokens, or database credentials in this repository or in Godot client code.
 
 ## Architecture
 
 1. A player joins the game without needing an account link.
 2. If they choose to verify, the authenticated Godot game server creates a short-lived link session for that player.
 3. The player opens the returned website URL.
-4. The player links Roblox with the profile-description challenge, Discord with OAuth2, or both.
+4. The player signs in with Discord, signs in with Roblox, or uses the Roblox profile-description phrase as a fallback.
 5. The Worker records provider IDs against the Godot user ID attached to the server-created session.
 6. The Godot server checks the verified identity when needed. Guests remain able to play.
 
@@ -54,8 +56,8 @@ Proposed website address: https://2036revolution.github.io/godot-rbx-account-lin
 ## Security notes
 
 - Link sessions expire after 15 minutes and are stored as SHA-256 hashes; the browser keeps the temporary link token in session storage so it survives the Discord redirect without storing it in D1.
-- Roblox challenges expire after 10 minutes and are single-use after successful verification.
-- Discord OAuth uses a one-time state value to protect the callback from CSRF.
+- Roblox profile challenges expire after 10 minutes and are single-use after successful verification.
+- Discord and Roblox OAuth use one-time state values; Roblox sign-in also uses PKCE.
 - Provider IDs, not usernames, are the stable account identifiers.
 - The Worker uses server-side credentials for privileged operations.
 - Add rate limiting and abuse monitoring before public launch.
