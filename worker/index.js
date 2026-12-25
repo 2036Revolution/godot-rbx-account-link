@@ -154,6 +154,69 @@ async function verifyRoblox(body, env) {
   });
 }
 
+
+function base64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+
+async function startRobloxOAuth(request, env, url) {
+  if (!env.ROBLOX_CLIENT_ID || !env.ROBLOX_REDIRECT_URI) return json({ error: "Roblox sign-in is not configured" }, 503);
+  const session = await getSession(env, url.searchParams.get("session"));
+  if (!session) return json({ error: "Link session is invalid or expired" }, 401);
+  const state = randomHex(24);
+  const verifier = randomHex(32);
+  const challenge = base64Url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const created = now();
+  await env.DB.prepare("INSERT INTO roblox_oauth_states (state_hash, session_hash, code_verifier, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(await sha256(state), session.session_hash, verifier, created, created + 600).run();
+  const authorize = new URL("https://apis.roblox.com/oauth/v1/authorize");
+  authorize.searchParams.set("client_id", env.ROBLOX_CLIENT_ID);
+  authorize.searchParams.set("redirect_uri", env.ROBLOX_REDIRECT_URI);
+  authorize.searchParams.set("response_type", "code");
+  authorize.searchParams.set("scope", "openid profile");
+  authorize.searchParams.set("state", state);
+  authorize.searchParams.set("code_challenge", challenge);
+  authorize.searchParams.set("code_challenge_method", "S256");
+  return Response.redirect(authorize.toString(), 302);
+}
+
+async function robloxCallback(url, env) {
+  const base = (env.WEBSITE_URL || "").replace(/\\/$/, "");
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  if (!base || !code || !state || !env.ROBLOX_CLIENT_ID || !env.ROBLOX_CLIENT_SECRET || !env.ROBLOX_REDIRECT_URI)
+    return Response.redirect(`${base}/?error=roblox_config_or_callback`, 302);
+  const stateHash = await sha256(state);
+  const stateRow = await env.DB.prepare("SELECT session_hash, code_verifier, expires_at FROM roblox_oauth_states WHERE state_hash = ?").bind(stateHash).first();
+  await env.DB.prepare("DELETE FROM roblox_oauth_states WHERE state_hash = ?").bind(stateHash).run();
+  if (!stateRow || stateRow.expires_at < now()) return Response.redirect(`${base}/?error=roblox_state_expired`, 302);
+  const session = await env.DB.prepare("SELECT godot_user_id, expires_at, consumed_at FROM link_sessions WHERE session_hash = ?").bind(stateRow.session_hash).first();
+  if (!session || session.expires_at < now() || session.consumed_at) return Response.redirect(`${base}/?error=link_session_expired`, 302);
+  const form = new URLSearchParams({
+    client_id: env.ROBLOX_CLIENT_ID, client_secret: env.ROBLOX_CLIENT_SECRET,
+    grant_type: "authorization_code", code, code_verifier: stateRow.code_verifier,
+    redirect_uri: env.ROBLOX_REDIRECT_URI
+  });
+  const tokenResponse = await fetch("https://apis.roblox.com/oauth/v1/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form
+  });
+  if (!tokenResponse.ok) return Response.redirect(`${base}/?error=roblox_token_exchange`, 302);
+  const tokenData = await tokenResponse.json();
+  const userResponse = await fetch("https://apis.roblox.com/oauth/v1/userinfo", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` }
+  });
+  if (!userResponse.ok) return Response.redirect(`${base}/?error=roblox_identity_lookup`, 302);
+  const user = await userResponse.json();
+  if (!user.sub || !user.preferred_username) return Response.redirect(`${base}/?error=roblox_profile_scope_missing`, 302);
+  const saved = await env.DB.prepare(
+    "INSERT INTO linked_accounts (godot_user_id, provider, provider_user_id, username, display_name, verified_at) VALUES (?, 'roblox', ?, ?, ?, ?) ON CONFLICT(godot_user_id, provider) DO UPDATE SET provider_user_id = excluded.provider_user_id, username = excluded.username, display_name = excluded.display_name, verified_at = excluded.verified_at"
+  ).bind(session.godot_user_id, String(user.sub), user.preferred_username, user.name || user.nickname || user.preferred_username, now()).run();
+  if (!saved.success) return Response.redirect(`${base}/?error=roblox_save_failed`, 302);
+  return Response.redirect(`${base}/?roblox=linked`, 302);
+}
+
 async function startDiscord(request, env, url) {
   if (!env.DISCORD_CLIENT_ID || !env.DISCORD_REDIRECT_URI) {
     return json({ error: "Discord OAuth is not configured" }, 503);
@@ -260,6 +323,10 @@ export default {
         response = await createRobloxChallenge(await readJson(request), env);
       } else if (request.method === "POST" && url.pathname === "/api/roblox/verify") {
         response = await verifyRoblox(await readJson(request), env);
+      } else if (request.method === "GET" && url.pathname === "/api/roblox/start") {
+        response = await startRobloxOAuth(request, env, url);
+      } else if (request.method === "GET" && url.pathname === "/api/roblox/callback") {
+        response = await robloxCallback(url, env);
       } else if (request.method === "GET" && url.pathname === "/api/discord/start") {
         response = await startDiscord(request, env, url);
       } else if (request.method === "GET" && url.pathname === "/api/discord/callback") {
