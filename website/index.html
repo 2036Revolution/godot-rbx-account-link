@@ -17,7 +17,7 @@
     </header>
 
     <h1>Link an account</h1>
-    <p class="intro">Choose one of three ways to verify your identity. You can use Discord, Roblox sign-in, or a Roblox profile phrase.</p>
+    <p class="intro">Link Discord or verify ownership of a Roblox profile.</p>
     <p class="guest-note">Don't want to link an account? Close this page and continue playing as a guest.</p>
 
     <p id="notice" role="status" aria-live="polite" hidden></p>
@@ -29,15 +29,9 @@
       <button id="discord-link" type="button">Sign in with Discord</button>
     </section>
 
-    <section aria-labelledby="roblox-signin-heading">
-      <h2 id="roblox-signin-heading">2. Sign in with Roblox</h2>
-      <p class="status"><span id="roblox-status">Not linked</span></p>
-      <p>Authorize with Roblox to share your Roblox user ID and username with this platform.</p>
-      <button id="roblox-link" type="button">Sign in with Roblox</button>
-    </section>
 
     <section aria-labelledby="roblox-profile-heading">
-      <h2 id="roblox-profile-heading">3. Verify through your Roblox profile</h2>
+      <h2 id="roblox-profile-heading">2. Verify through your Roblox profile</h2>
       <p>This alternative works when your Roblox profile description is publicly readable. You will add a temporary phrase to your About section.</p>
       <label for="roblox-id">Roblox user ID</label>
       <input id="roblox-id" inputmode="numeric" autocomplete="off" placeholder="123456789">
