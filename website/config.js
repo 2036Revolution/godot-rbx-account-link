@@ -1,5 +1,4 @@
-// Set this to the deployed Cloudflare Worker origin, with no trailing slash.
-// Example: https://your-account-link-worker.your-subdomain.workers.dev
+// Deployed Cloudflare Worker API origin.
 window.ACCOUNT_LINK_CONFIG = {
-  apiBaseUrl: "https://REPLACE-WITH-YOUR-WORKER.workers.dev"
+  apiBaseUrl: "https://godot-rbx-account-link.quincianf3x.workers.dev"
 };
