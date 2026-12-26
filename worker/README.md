@@ -25,12 +25,13 @@ Set these in the Cloudflare Worker settings, never in GitHub:
 
 ## Routes
 
-- `POST /api/link-sessions` — trusted game server only; requires `Authorization: Bearer GODOT_BACKEND_SECRET`; body: `{"godotUserId":"..." }`. Returns a one-time website URL and expires after 15 minutes.
+- `POST /api/link-sessions` — trusted game server only; requires `Authorization: Bearer GODOT_BACKEND_SECRET`; body: `{"godotUserId":"..." }`. The ID must already belong to a player authenticated by your game server. Returns a one-time website URL and expires after 15 minutes.
 - `POST /api/roblox/challenge` — body: `{"session":"...","robloxUserId":"..." }`. Returns a phrase to put in the claimed profile description.
 - `POST /api/roblox/verify` — body: `{"session":"...","challengeId":"..." }`. Checks the public Roblox profile description and records the verified Roblox ID.
 - `GET /api/discord/start?session=...` — begins Discord OAuth2.
 - `GET /api/discord/callback` — validates OAuth state, fetches the Discord identity, and records it.
 - `GET /api/link/status?session=...` — returns linked provider identities for the active session.
+- `POST /api/accounts/lookup` — trusted game server only; requires `Authorization: Bearer GODOT_BACKEND_SECRET`; body: `{"godotUserId":"..." }`. Returns the verified provider identities attached to that Godot user ID. The server must authenticate the player and determine their Godot user ID before calling this route.
 - `GET /api/health` — health check.
 
 ## Deployment checklist
@@ -45,9 +46,11 @@ Set these in the Cloudflare Worker settings, never in GitHub:
 
 ## Godot server integration
 
-Only a trusted server process may call `POST /api/link-sessions`. Do not embed `GODOT_BACKEND_SECRET` in a Godot client export. The game server should authenticate the player first, then send that server-verified Godot user ID to the Worker.
+Only a trusted server process may call `POST /api/link-sessions` or `POST /api/accounts/lookup`. Do not embed `GODOT_BACKEND_SECRET` in a Godot client export. The game server must authenticate the player's current game connection first, then use the server-owned Godot user ID when calling the Worker.
 
-A public game client must not be able to request a session for an arbitrary Godot user ID.
+There are no player passwords. The backend secret is strictly server-to-server authentication; it is never given to players. A device-stored session credential may be used by the game later, but it must be validated by the trusted game server and treated as a secret. A client-generated ID by itself is not proof of identity.
+
+A public game client must not be able to request a link session or look up another player's account by supplying an arbitrary Godot user ID.
 
 ## Limitations before public launch
 
@@ -55,4 +58,4 @@ A public game client must not be able to request a session for an arbitrary Godo
 - Roblox profile phrase verification is temporary proof of control over a publicly readable profile description, not a permanent Roblox authentication token.
 - The generated phrase contains eight randomly selected words and expires after 10 minutes.
 - Add request rate limits, monitoring, and a reviewed unlink/recovery policy before launch.
-- This starter does not yet implement a full Godot account login system; it assumes your game/platform already has an authenticated Godot user ID.
+- This starter does not yet implement device registration, passwordless session issuance, or game-server player authentication. Those must be implemented in the Godot game's trusted backend; the Worker only stores and returns linked identities for a server-authenticated Godot user ID.
