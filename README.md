@@ -6,8 +6,8 @@ A lightweight account-linking service for a Godot multiplayer platform.
 
 - Players can join and play immediately as guests.
 - Account linking is optional.
-- A player becomes a verified account by linking at least one supported identity: Roblox or Discord.
-- Players who do not link either identity remain guests.
+- Linking Roblox or Discord adds a verified external identity to the player's Godot account; it does not create a password.
+- Players who do not link either identity can continue as guests.
 - Do not block guest access just because a player has not linked an account.
 
 ## Verification methods
@@ -38,7 +38,9 @@ Never put Discord and Roblox client secrets, the Godot backend secret, Cloudflar
 3. The player opens the returned website URL.
 4. The player links Discord with OAuth2 or verifies Roblox ownership by adding a temporary phrase to their public profile description.
 5. The Worker records provider IDs against the Godot user ID attached to the server-created session.
-6. The Godot server checks the verified identity when needed. Guests remain able to play.
+6. When the game needs verification, its trusted server calls `POST /api/accounts/lookup` and checks the returned provider identities. Guests remain able to play.
+
+There are no player passwords. The game's trusted backend is responsible for creating/persisting Godot user IDs, authenticating active game connections, and issuing any device/session credentials. A device ID alone is not proof of ownership. The Worker backend secret is only for server-to-server calls and must never be included in a public game client.
 
 The Godot client must never call the privileged session-creation endpoint directly. Guest-versus-verified status must be decided by the trusted game backend, not by a value supplied by the client.
 
