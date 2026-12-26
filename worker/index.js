@@ -239,6 +239,25 @@ async function discordCallback(url, env) {
   return Response.redirect(`${base}/?discord=linked`, 302);
 }
 
+async function lookupAccounts(request, env) {
+  if (!env.GODOT_BACKEND_SECRET ||
+      request.headers.get("Authorization") !== `Bearer ${env.GODOT_BACKEND_SECRET}`) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  const body = await readJson(request);
+  const godotUserId = typeof body?.godotUserId === "string" ? body.godotUserId.trim() : "";
+  if (!godotUserId || godotUserId.length > 128) {
+    return json({ error: "Invalid godotUserId" }, 400);
+  }
+
+  const result = await env.DB.prepare(
+    "SELECT provider, provider_user_id, username, display_name, verified_at FROM linked_accounts WHERE godot_user_id = ? ORDER BY provider"
+  ).bind(godotUserId).all();
+
+  return json({ godotUserId, accounts: result.results || [] });
+}
+
 async function linkStatus(url, env) {
   const session = await getSession(env, url.searchParams.get("session"));
   if (!session) return json({ error: "Link session is invalid or expired" }, 401);
@@ -263,6 +282,8 @@ export default {
         response = json({ ok: true, service: "godot-rbx-account-link" });
       } else if (request.method === "POST" && url.pathname === "/api/link-sessions") {
         response = await createLinkSession(request, env);
+      } else if (request.method === "POST" && url.pathname === "/api/accounts/lookup") {
+        response = await lookupAccounts(request, env);
       } else if (request.method === "POST" && url.pathname === "/api/roblox/challenge") {
         response = await createRobloxChallenge(await readJson(request), env);
       } else if (request.method === "POST" && url.pathname === "/api/roblox/verify") {
