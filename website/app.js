@@ -2,12 +2,15 @@
   const config = window.ACCOUNT_LINK_CONFIG || {};
   const api = String(config.apiBaseUrl || "").replace(/\/$/, "");
   const params = new URLSearchParams(location.search);
-  const sessionFromUrl = params.get("session");
+  // The game puts the session behind a #, which browsers never send to a web server
+  const sessionFromUrl = new URLSearchParams(location.hash.slice(1)).get("session") || params.get("session");
   if (sessionFromUrl) sessionStorage.setItem("godotLinkSession", sessionFromUrl);
   const session = sessionFromUrl || sessionStorage.getItem("godotLinkSession");
   if (sessionFromUrl) {
     const cleanUrl = new URL(location.href);
     cleanUrl.searchParams.delete("session");
+    cleanUrl.hash = "";
+    sessionStorage.removeItem("godotLinkConfirmed");
     history.replaceState({}, "", cleanUrl);
   }
   const $ = (id) => document.getElementById(id);
@@ -46,6 +49,16 @@
     if (!session) return;
     try {
       const data = await request("/api/link/status?session=" + encodeURIComponent(session), { method: "GET", headers: {} });
+      $("player-name").textContent = data.player.name || "without a name (" + data.player.id + ")";
+      $("player-code").textContent = data.player.code;
+      const sure = sessionStorage.getItem("godotLinkConfirmed") === data.player.code;
+      $("confirm").hidden = sure;
+      $("links").hidden = !sure;
+      $("confirm-yes").onclick = () => {
+        sessionStorage.setItem("godotLinkConfirmed", data.player.code);
+        $("confirm").hidden = true;
+        $("links").hidden = false;
+      };
       for (const account of data.accounts || []) {
         if (account.provider === "roblox") $("roblox-status").textContent = account.username + " (verified)";
         if (account.provider === "discord") {
@@ -58,12 +71,12 @@
   }
 
   $("make-challenge").addEventListener("click", async () => {
-    const userId = $("roblox-id").value.trim();
+    const typed = $("roblox-id").value.trim();
     $("make-challenge").disabled = true;
     try {
       const data = await request("/api/roblox/challenge", {
         method: "POST",
-        body: JSON.stringify({ session, robloxUserId: userId })
+        body: JSON.stringify({ session, robloxUsername: typed })
       });
       challengeId = data.challengeId;
       $("phrase").textContent = data.phrase;

@@ -10,6 +10,14 @@ A lightweight account-linking service for a Godot multiplayer platform.
 - Players who do not link either identity can continue as guests.
 - Do not block guest access just because a player has not linked an account.
 
+## Group ranks
+
+- Ranks come from the group **Countryballs Aurora** (10608653), out of `live/ranks.txt` in the repository `countryballs-aurora-archive`. A GitHub Action there keeps it in sync with Roblox. The worker needs no Roblox key.
+- The highest role counts, except: Suspended (10) and the "Non-... player" roles (3 to 8) always win.
+- A list older than 3 days gives no staff ranks (49 and up).
+- Roblox never gives rank 255 in the game. That one belongs to the owner's key file.
+- Players who are not linked are Guests. On public servers guests can not build. They can in single-player and on servers players host themselves. The game server checks this.
+
 ## Verification methods
 
 - **Sign in with Discord:** Discord OAuth2 confirms the Discord identity.
@@ -57,11 +65,11 @@ Proposed website address: https://2036revolution.github.io/godot-rbx-account-lin
 ## Security notes
 
 - Link sessions expire after 15 minutes and are stored as SHA-256 hashes; the browser keeps the temporary link token in session storage so it survives the Discord redirect without storing it in D1.
+- Only link from your own game: whoever sends somebody a link would get that person's rank. The page shows the player name and a code to compare.
 - Roblox profile challenges expire after 10 minutes and are single-use after successful verification.
 - Discord OAuth uses one-time state values.
 - Provider IDs, not usernames, are the stable account identifiers.
 - The Worker uses server-side credentials for privileged operations.
-- Add rate limiting and abuse monitoring before public launch.
 - Unlinking, account recovery, and changing a Godot account's primary identity need explicit product rules before release.
 
 ## License

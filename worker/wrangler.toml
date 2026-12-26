@@ -2,6 +2,9 @@ name = "godot-rbx-account-link"
 main = "index.js"
 compatibility_date = "2026-12-17"
 
+[triggers]
+crons = ["17 4 * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "godot-rbx-account-link-db"

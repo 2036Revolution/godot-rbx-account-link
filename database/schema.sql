@@ -47,3 +47,32 @@ CREATE TABLE IF NOT EXISTS linked_accounts (
 CREATE INDEX IF NOT EXISTS idx_linked_accounts_provider_user
   ON linked_accounts(provider, provider_user_id);
 
+
+-- The worker makes these five by itself (worker/tables.js).
+CREATE TABLE IF NOT EXISTS session_details (
+  session_hash TEXT PRIMARY KEY,
+  player_name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS player_questions (
+  nonce_hash TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS badge_keys (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  private_key TEXT NOT NULL,
+  public_key TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS group_answers (
+  roblox_user_id TEXT PRIMARY KEY,
+  answer TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  who TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);

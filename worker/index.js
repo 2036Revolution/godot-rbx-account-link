@@ -1,3 +1,6 @@
+import { makeQuestion, whoSigned, makeBadge, publicBadgeKey, cleanName } from "./player.js";
+import { ensureTables } from "./tables.js";
+
 const WORDS = [
   "amber", "birch", "cobalt", "comet", "copper", "dawn", "delta", "ember",
   "fern", "flint", "frost", "harbor", "indigo", "juniper", "lantern", "maple",
@@ -64,6 +67,28 @@ async function getSession(env, token) {
   return row;
 }
 
+/** The same Roblox or Discord account may move to a new Godot player (new computer, lost key). The newest proof wins. */
+async function saveAccount(env, godotUserId, provider, id, username, displayName) {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM linked_accounts WHERE provider = ? AND provider_user_id = ? AND godot_user_id <> ?").bind(provider, id, godotUserId),
+    env.DB.prepare(
+      "INSERT INTO linked_accounts (godot_user_id, provider, provider_user_id, username, display_name, verified_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(godot_user_id, provider) DO UPDATE SET provider_user_id = excluded.provider_user_id, username = excluded.username, display_name = excluded.display_name, verified_at = excluded.verified_at"
+    ).bind(godotUserId, provider, id, username, displayName, now())
+  ]);
+}
+
+/** true when this address did this too often in the last 10 minutes */
+async function tooOften(request, env, what, most) {
+  const slot = Math.floor(now() / 600);
+  const who = await sha256(`${slot}|${what}|${request.headers.get("CF-Connecting-IP") || "?"}`);
+  const row = await env.DB.prepare(
+    "INSERT INTO rate_limits (who, count, expires_at) VALUES (?, 1, ?) ON CONFLICT(who) DO UPDATE SET count = count + 1 RETURNING count"
+  ).bind(who, (slot + 1) * 600).first();
+  return row.count > most;
+}
+
+const slowDown = () => json({ error: "Too many tries. Wait 10 minutes." }, 429);
+
 function makePhrase() {
   const chosen = [];
   for (let i = 0; i < 8; i++) {
@@ -71,6 +96,22 @@ function makePhrase() {
     chosen.push(WORDS[index]);
   }
   return chosen.join("-");
+}
+
+async function newSession(env, godotUserId, playerName) {
+  const base = (env.WEBSITE_URL || "").replace(/\/$/, "");
+  if (!base) return json({ error: "WEBSITE_URL is not configured" }, 500);
+  const token = randomHex(32);
+  const sessionHash = await sha256(token);
+  const created = now();
+  const expires = created + 15 * 60;
+  const code = sessionHash.slice(0, 6).toUpperCase();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO link_sessions (session_hash, godot_user_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(sessionHash, godotUserId, created, expires),
+    env.DB.prepare("INSERT INTO session_details (session_hash, player_name) VALUES (?, ?)").bind(sessionHash, playerName)
+  ]);
+  // The token is behind a #, so it does not end up in the logs of the website's host
+  return json({ url: `${base}/#session=${token}`, code, expiresAt: expires });
 }
 
 async function createLinkSession(request, env) {
@@ -83,27 +124,30 @@ async function createLinkSession(request, env) {
   const godotUserId = typeof body?.godotUserId === "string" ? body.godotUserId.trim() : "";
   if (!godotUserId || godotUserId.length > 128) return json({ error: "Invalid godotUserId" }, 400);
 
-  const base = (env.WEBSITE_URL || "").replace(/\/$/, "");
-  if (!base) return json({ error: "WEBSITE_URL is not configured" }, 500);
-
-  const token = randomHex(32);
-  const sessionHash = await sha256(token);
-  const created = now();
-  const expires = created + 15 * 60;
-
-  await env.DB.prepare(
-    "INSERT INTO link_sessions (session_hash, godot_user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"
-  ).bind(sessionHash, godotUserId, created, expires).run();
-
-  return json({ url: `${base}/?session=${encodeURIComponent(token)}`, expiresAt: expires });
+  return newSession(env, godotUserId, cleanName(body.playerName));
 }
 
 async function createRobloxChallenge(body, env) {
   const session = await getSession(env, body?.session);
   if (!session) return json({ error: "Link session is invalid or expired" }, 401);
 
-  const userId = String(body?.robloxUserId ?? "").trim();
-  if (!/^\d{1,20}$/.test(userId)) return json({ error: "Enter a valid numeric Roblox user ID" }, 400);
+  let userId = String(body?.robloxUserId ?? "").trim();
+  const username = String(body?.robloxUsername ?? "").trim().replace(/^@/, "");
+  if (!userId && /^[A-Za-z0-9_]{3,20}$/.test(username)) {
+    try {
+      const response = await fetch("https://users.roblox.com/v1/usernames/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "GodotRBXAccountLink/0.1" },
+        body: JSON.stringify({ usernames: [username], excludeBannedUsers: true })
+      });
+      if (!response.ok) return json({ error: "Roblox username lookup failed; try again later" }, 502);
+      userId = String((await response.json()).data?.[0]?.id ?? "");
+    } catch {
+      return json({ error: "Could not reach Roblox; try again later" }, 502);
+    }
+    if (!userId) return json({ error: "There is no Roblox account with that username" }, 404);
+  }
+  if (!/^\d{1,20}$/.test(userId)) return json({ error: "Enter a Roblox username or user ID" }, 400);
 
   const phrase = makePhrase();
   const challengeId = randomHex(16);
@@ -118,6 +162,9 @@ async function createRobloxChallenge(body, env) {
 async function verifyRoblox(body, env) {
   const session = await getSession(env, body?.session);
   if (!session) return json({ error: "Link session is invalid or expired" }, 401);
+  if (await env.DB.prepare("SELECT 1 FROM roblox_challenges WHERE session_hash = ? AND verified_at IS NOT NULL").bind(session.session_hash).first()) {
+    return json({ error: "This link was already used for a Roblox account. Open a new one from the game." }, 409);
+  }
 
   const challenge = await env.DB.prepare(
     "SELECT challenge_id, session_hash, roblox_user_id, phrase, expires_at, verified_at FROM roblox_challenges WHERE challenge_id = ? AND session_hash = ?"
@@ -146,11 +193,7 @@ async function verifyRoblox(body, env) {
   }
 
   const verifiedAt = now();
-  const result = await env.DB.prepare(
-    "INSERT INTO linked_accounts (godot_user_id, provider, provider_user_id, username, display_name, verified_at) VALUES (?, 'roblox', ?, ?, ?, ?) ON CONFLICT(godot_user_id, provider) DO UPDATE SET provider_user_id = excluded.provider_user_id, username = excluded.username, display_name = excluded.display_name, verified_at = excluded.verified_at"
-  ).bind(session.godot_user_id, challenge.roblox_user_id, profile.name || challenge.roblox_user_id, profile.displayName || profile.name || null, verifiedAt).run();
-
-  if (!result.success) return json({ error: "Could not save the verified Roblox account" }, 500);
+  await saveAccount(env, session.godot_user_id, "roblox", challenge.roblox_user_id, profile.name || challenge.roblox_user_id, profile.displayName || profile.name || null);
   await env.DB.prepare("UPDATE roblox_challenges SET verified_at = ? WHERE challenge_id = ?")
     .bind(verifiedAt, challenge.challenge_id).run();
 
@@ -232,9 +275,7 @@ async function discordCallback(url, env) {
   if (!userResponse.ok) return Response.redirect(`${base}/?error=discord_identity_lookup`, 302);
   const user = await userResponse.json();
 
-  await env.DB.prepare(
-    "INSERT INTO linked_accounts (godot_user_id, provider, provider_user_id, username, display_name, verified_at) VALUES (?, 'discord', ?, ?, ?, ?) ON CONFLICT(godot_user_id, provider) DO UPDATE SET provider_user_id = excluded.provider_user_id, username = excluded.username, display_name = excluded.display_name, verified_at = excluded.verified_at"
-  ).bind(session.godot_user_id, user.id, user.username, user.global_name || user.username, now()).run();
+  await saveAccount(env, session.godot_user_id, "discord", user.id, user.username, user.global_name || user.username);
 
   return Response.redirect(`${base}/?discord=linked`, 302);
 }
@@ -266,10 +307,49 @@ async function linkStatus(url, env) {
     "SELECT provider, provider_user_id, username, display_name, verified_at FROM linked_accounts WHERE godot_user_id = ? ORDER BY provider"
   ).bind(session.godot_user_id).all();
 
-  return json({ accounts: result.results || [] });
+  const details = await env.DB.prepare("SELECT player_name FROM session_details WHERE session_hash = ?").bind(session.session_hash).first();
+  return json({
+    accounts: result.results || [],
+    player: { name: details?.player_name || "", id: session.godot_user_id.slice(0, 8), code: session.session_hash.slice(0, 6).toUpperCase() }
+  });
+}
+
+async function playerRoute(request, env, url) {
+  if (await tooOften(request, env, "player", 60)) return slowDown();
+  const action = url.pathname.slice("/api/player/".length);
+  if (action === "question") return json(await makeQuestion(env, now(), randomHex));
+  if (!["link", "badge", "unlink"].includes(action)) return json({ error: "Not found" }, 404);
+
+  const player = await whoSigned(env, url.host, action, await readJson(request), now());
+  if (!player) return json({ error: "The player key could not be checked" }, 401);
+  if (action === "link") return newSession(env, player.id, player.name);
+  if (action === "unlink") {
+    await env.DB.prepare("DELETE FROM linked_accounts WHERE godot_user_id = ?").bind(player.id).run();
+    return json({ unlinked: true });
+  }
+  return json(await makeBadge(env, player.id, now()));
+}
+
+/** Once a day: throw away what is over. */
+async function cleanUp(env) {
+  const t = now();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM player_questions WHERE expires_at < ?").bind(t),
+    env.DB.prepare("DELETE FROM rate_limits WHERE expires_at < ?").bind(t),
+    env.DB.prepare("DELETE FROM discord_oauth_states WHERE session_hash IN (SELECT session_hash FROM link_sessions WHERE expires_at < ?)").bind(t),
+    env.DB.prepare("DELETE FROM roblox_challenges WHERE session_hash IN (SELECT session_hash FROM link_sessions WHERE expires_at < ?)").bind(t),
+    env.DB.prepare("DELETE FROM session_details WHERE session_hash IN (SELECT session_hash FROM link_sessions WHERE expires_at < ?)").bind(t),
+    env.DB.prepare("DELETE FROM link_sessions WHERE expires_at < ?").bind(t)
+  ]);
 }
 
 export default {
+  async scheduled(_event, env) {
+    await ensureTables(env);
+    await cleanUp(env);
+  },
+
+
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
@@ -278,16 +358,21 @@ export default {
 
     let response;
     try {
+      if (url.pathname.startsWith("/api/") && url.pathname !== "/api/health") await ensureTables(env);
       if (request.method === "GET" && url.pathname === "/api/health") {
         response = json({ ok: true, service: "godot-rbx-account-link" });
       } else if (request.method === "POST" && url.pathname === "/api/link-sessions") {
         response = await createLinkSession(request, env);
       } else if (request.method === "POST" && url.pathname === "/api/accounts/lookup") {
         response = await lookupAccounts(request, env);
+      } else if (request.method === "POST" && url.pathname.startsWith("/api/player/")) {
+        response = await playerRoute(request, env, url);
+      } else if (request.method === "GET" && url.pathname === "/api/badge-key") {
+        response = new Response(await publicBadgeKey(env), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
       } else if (request.method === "POST" && url.pathname === "/api/roblox/challenge") {
-        response = await createRobloxChallenge(await readJson(request), env);
+        response = await tooOften(request, env, "challenge", 20) ? slowDown() : await createRobloxChallenge(await readJson(request), env);
       } else if (request.method === "POST" && url.pathname === "/api/roblox/verify") {
-        response = await verifyRoblox(await readJson(request), env);
+        response = await tooOften(request, env, "verify", 30) ? slowDown() : await verifyRoblox(await readJson(request), env);
       } else if (request.method === "GET" && url.pathname === "/api/discord/start") {
         response = await startDiscord(request, env, url);
       } else if (request.method === "GET" && url.pathname === "/api/discord/callback") {

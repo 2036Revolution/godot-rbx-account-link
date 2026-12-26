@@ -87,7 +87,7 @@ ol { padding-left: 22px; }
   border: 1px solid #888;
 }
 #notice.error { border-color: #b00; color: #b00; }
-[hidden] { display: none !important; }
+
 
 .footnote { margin-top: 24px; font-size: 13px; }
 footer { margin-top: 30px; padding-top: 14px; border-top: 1px solid #ccc; font-size: 13px; }

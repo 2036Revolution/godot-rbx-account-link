@@ -1,0 +1,6 @@
+{
+  "name": "godot-rbx-account-link",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

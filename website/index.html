@@ -22,6 +22,15 @@
 
     <p id="notice" role="status" aria-live="polite" hidden></p>
 
+    <section id="confirm" aria-labelledby="confirm-heading" hidden>
+      <h2 id="confirm-heading">Is this you?</h2>
+      <p>You are linking the player <strong id="player-name"></strong>.</p>
+      <p>Your game shows this code: <code id="player-code"></code></p>
+      <p><strong>Only continue if you opened this page from your own game and the code is the same.</strong> If somebody sent you this link, close the page. They would get your rank.</p>
+      <button id="confirm-yes" type="button">Yes, this is my game</button>
+    </section>
+
+    <div id="links" hidden>
     <section aria-labelledby="discord-heading">
       <h2 id="discord-heading">1. Sign in with Discord</h2>
       <p class="status"><span id="discord-status">Not linked</span></p>
@@ -34,17 +43,18 @@
       <h2 id="roblox-profile-heading">2. Verify through your Roblox profile</h2>
       <p class="status"><span id="roblox-status">Not linked</span></p>
       <p>This alternative works when your Roblox profile description is publicly readable. You will add a temporary phrase to your About section.</p>
-      <label for="roblox-id">Roblox user ID</label>
-      <input id="roblox-id" inputmode="numeric" autocomplete="off" placeholder="123456789">
+      <label for="roblox-id">Roblox username</label>
+      <input id="roblox-id" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button id="make-challenge" type="button">Generate verification phrase</button>
       <div id="challenge-panel" hidden>
         <p>Copy this phrase into your Roblox profile's About description:</p>
         <p><code id="phrase"></code></p>
         <button id="copy-phrase" type="button">Copy phrase</button>
-        <p>After saving your description, return here and verify it.</p>
+        <p>After saving your description, return here and verify it. You can remove the phrase afterwards.</p>
         <button id="verify-roblox" type="button">Verify profile description</button>
       </div>
     </section>
+    </div>
 
     <p class="footnote">Never enter your Roblox or Discord password here. Sign-in happens on the provider's own website.</p>
     <footer>Account linking is optional. Guests can play without linking.</footer>
