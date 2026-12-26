@@ -25,7 +25,7 @@ Discord linking and Roblox profile-description verification are independent. Pla
 
 ## Important status
 
-This repository is an initial implementation scaffold. It is **not deployed** and must not be treated as a production identity provider until the Cloudflare Worker, D1 database, Discord OAuth application, allowed website origin, and Godot server integration are configured and tested.
+The Cloudflare Worker API is deployed and connected to its dedicated D1 database. The website configuration points to that Worker. This is still an initial implementation and must not be treated as a production identity provider until the required Worker secrets/variables, Discord OAuth application, allowed website origin, GitHub Pages deployment, and Godot server integration are configured and tested.
 
 The website uses a deliberately minimal black-and-white design. It follows the visitor's device light/dark setting and avoids decorative UI.
 
