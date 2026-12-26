@@ -47,11 +47,3 @@ CREATE TABLE IF NOT EXISTS linked_accounts (
 CREATE INDEX IF NOT EXISTS idx_linked_accounts_provider_user
   ON linked_accounts(provider, provider_user_id);
 
-CREATE TABLE IF NOT EXISTS roblox_oauth_states (
-  state_hash TEXT PRIMARY KEY,
-  session_hash TEXT NOT NULL,
-  code_verifier TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL,
-  FOREIGN KEY (session_hash) REFERENCES link_sessions(session_hash)
-);
