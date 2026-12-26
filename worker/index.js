@@ -2,7 +2,11 @@ const WORDS = [
   "amber", "birch", "cobalt", "comet", "copper", "dawn", "delta", "ember",
   "fern", "flint", "frost", "harbor", "indigo", "juniper", "lantern", "maple",
   "marble", "meadow", "meteor", "moss", "nectar", "ocean", "onyx", "orbit",
-  "pebble", "pepper", "quartz", "raven", "ripple", "silver", "spruce", "willow"
+  "pebble", "pepper", "quartz", "raven", "ripple", "silver", "spruce", "willow",
+  "acorn", "breeze", "canyon", "cedar", "coral", "crystal", "daisy", "drift",
+  "echo", "elm", "feather", "glacier", "grove", "honey", "island", "ivory",
+  "lagoon", "lemon", "lotus", "lunar", "meadowlark", "midnight", "mosaic", "opal",
+  "panda", "parchment", "pine", "planet", "rainbow", "saffron", "thistle", "velvet"
 ];
 
 const json = (data, status = 200, headers = {}) =>
@@ -133,6 +137,8 @@ async function verifyRoblox(body, env) {
   } catch {
     return json({ error: "Could not reach Roblox; try again later" }, 502);
   }
+
+  if (String(profile.id) !== challenge.roblox_user_id) return json({ error: "Roblox returned a different profile than the requested user ID" }, 502);
 
   const description = typeof profile.description === "string" ? profile.description : "";
   if (!description.includes(challenge.phrase)) {
