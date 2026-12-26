@@ -1,0 +1,8 @@
+name = "godot-rbx-account-link"
+main = "index.js"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "godot-rbx-account-link-db"
+database_id = "fbb16710-25c8-4cbe-845d-e5981cbf3b48"
